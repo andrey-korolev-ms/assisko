@@ -18,18 +18,26 @@ type mockStore struct {
 	savedHuman models.Human
 	saveCalled bool
 
-	//поля для чтения GetByID
+	//поля для GetByID
 	getHuman models.Human // заготовка: что вернет мок
 	getErr   error        // заготовка: какую ошибку вернет мок
 	getIDArg int          // запомнили, какой ID запросили у мока
+
 	// поля для GetUserByUsername
 	getUser        models.User
 	getUserErr     error
 	getUsernameArg string
+
 	// для GetAll(){}
 	getAllHumans []models.Human
 	getAllErr    error
 	getAllCalled bool
+
+	// для CreateUser
+	createUser         int
+	createUserErr      error
+	createUserUserName string
+	createUserPassword string
 }
 
 func (m *mockStore) SimpleSaveAtDB(ctx context.Context, p models.Human) (int, error) {
@@ -46,7 +54,9 @@ func (m *mockStore) GetAll(ctx context.Context) ([]models.Human, error) {
 	return m.getAllHumans, m.getAllErr
 }
 func (m *mockStore) CreateUser(ctx context.Context, username, password string) (int, error) {
-	return 0, nil
+	m.createUserUserName = username
+	m.createUserPassword = password
+	return m.createUser, m.createUserErr
 }
 func (m *mockStore) GetUserByUsername(ctx context.Context, username string) (models.User, error) {
 	m.getUsernameArg = username
@@ -292,6 +302,12 @@ func TestGetAll(t *testing.T) {
 			{Sex: "male", Age: 43, OperatorID: 10},
 		},
 	}, {
+		name:       "пустой список (нет записей)",
+		mockHumans: []models.Human{},
+		mockErr:    nil,
+		wantErr:    false,
+		wantHumans: []models.Human{},
+	}, {
 		name:       "Ошибка базы пробрасывания",
 		mockHumans: nil,
 		mockErr:    errors.New("база не доступна"),
@@ -316,4 +332,25 @@ func TestGetAll(t *testing.T) {
 			}
 		})
 	}
+}
+func TestRegisterUser(t *testing.T) {
+	correctPassword := "correctPassWord"
+	hash, err := bcrypt.GenerateFromPassword([]byte(correctPassword), bcrypt.MinCost)
+	if err != nil {
+		t.Fatalf("не удалось получит хеш %v", err)
+	}
+	tests := []struct {
+		name           string
+		mockCreateUser int
+		username       string
+		password       string
+		mockErr        error
+		wantErr        bool
+		wantCreateUser int
+	}{{
+		name:           "Успешное получение списка",
+		mockCreateUser: 1,
+		username:       "admin",
+		password:       correctPassword,
+	}, {}, {}}
 }

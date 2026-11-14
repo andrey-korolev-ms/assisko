@@ -5,6 +5,7 @@ import (
 	"assisko/services"
 	"assisko/store"
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
@@ -39,8 +40,6 @@ func main() {
 	}
 	defer st.Close()
 
-	svc := services.NewService(st)
-
 	// настраиваю redis pool
 	pool := &redis.Pool{
 		MaxIdle:   10,
@@ -69,9 +68,11 @@ func main() {
 	queue := services.NewTaskQueue(pool)
 	worker := services.NewWorker(queue)
 
+	svc := services.NewService(st, queue)
+
 	// передаем очередь в сервис, чтобы хендлеры могли кидать задачи
 
-	svc.SetQueue(queue)
+	//svc.SetQueue(queue)
 	// запуск фонового воркера
 
 	workerCtx, workerCancel := context.WithCancel(context.Background())
@@ -89,23 +90,22 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 	go func() {
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("Error server %v", err)
 		}
 	}()
-	log.Println("server started on :8080 (Postgres + Redis)")
+	log.Printf("server started on %v (Postgres + Redis)\n", port)
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 	<-stop
 	log.Println("Получен сигнал остановки. Включается Graceful Shutdown")
-
-	workerCancel()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	if err := server.Shutdown(ctx); err != nil {
 		log.Fatalf("Server error %v", err)
 	}
+	workerCancel()
 
 	log.Println("server correctly shutdown")
 

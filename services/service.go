@@ -13,13 +13,17 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type Service struct {
-	store store.Storage
-	queue *TaskQueue
+type Queue interface {
+	Enqueue(task Task) error
 }
 
-func NewService(st store.Storage) *Service {
-	return &Service{store: st}
+type Service struct {
+	store store.Storage
+	queue Queue
+}
+
+func NewService(st store.Storage, q Queue) *Service {
+	return &Service{store: st, queue: q}
 }
 
 func (s *Service) RegisterUser(ctx context.Context, username, password string) (int, error) {
