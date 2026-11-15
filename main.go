@@ -100,12 +100,14 @@ func main() {
 	<-stop
 	log.Println("Получен сигнал остановки. Включается Graceful Shutdown")
 
+	workerCancel() //воркер остановится
+	worker.Wait()  // ждем, когда воркер доделает текущую задачу и завершится
+
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	if err := server.Shutdown(ctx); err != nil {
 		log.Fatalf("Server error %v", err)
 	}
-	workerCancel()
 
 	log.Println("server correctly shutdown")
 

@@ -8,6 +8,9 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
+type Queue interface {
+	Enqueue(task Task) error
+}
 type Task struct {
 	ID        string          `json:"id"`
 	Type      string          `json:"type"`

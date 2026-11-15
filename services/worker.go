@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"sync"
 	"time"
 )
 
 type Worker struct {
 	queue *TaskQueue
+	wg    sync.WaitGroup
 }
 
 func NewWorker(queue *TaskQueue) *Worker {
@@ -18,10 +20,13 @@ func NewWorker(queue *TaskQueue) *Worker {
 func (w *Worker) Run(ctx context.Context) {
 	log.Println("воркер запущен, слушаю очередь tasks:default")
 
+	w.wg.Add(1)
+	defer w.wg.Done()
 	for {
 		select {
 		case <-ctx.Done():
 			log.Println("воркер остановлен")
+			return
 		default:
 		}
 		task, err := w.queue.Dequeue(3 * time.Second)
@@ -57,4 +62,7 @@ func (w *Worker) handleWelcomeEmail(task *Task) {
 	log.Printf("Отправка сообщения на %s (user_id=%d)", payload.Email, payload.UserID)
 	time.Sleep(15 * time.Second)
 	log.Printf("Сообщение для пользователя %d отправлено", payload.UserID)
+}
+func (w *Worker) Wait() {
+	w.wg.Wait()
 }

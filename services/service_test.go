@@ -11,58 +11,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type mockStore struct {
-	// поля для SimpleSaveAtDB
-	saveErr    error
-	saveID     int
-	savedHuman models.Human
-	saveCalled bool
-
-	//поля для GetByID
-	getHuman models.Human // заготовка: что вернет мок
-	getErr   error        // заготовка: какую ошибку вернет мок
-	getIDArg int          // запомнили, какой ID запросили у мока
-
-	// поля для GetUserByUsername
-	getUser        models.User
-	getUserErr     error
-	getUsernameArg string
-
-	// для GetAll(){}
-	getAllHumans []models.Human
-	getAllErr    error
-	getAllCalled bool
-
-	// для CreateUser
-	createUser         int
-	createUserErr      error
-	createUserUserName string
-	createUserPassword string
-}
-
-func (m *mockStore) SimpleSaveAtDB(ctx context.Context, p models.Human) (int, error) {
-	m.savedHuman = p
-	m.saveCalled = true
-	return m.saveID, m.saveErr
-}
-func (m *mockStore) GetByID(ctx context.Context, id int) (models.Human, error) {
-	m.getIDArg = id
-	return m.getHuman, m.getErr
-}
-func (m *mockStore) GetAll(ctx context.Context) ([]models.Human, error) {
-	m.getAllCalled = true
-	return m.getAllHumans, m.getAllErr
-}
-func (m *mockStore) CreateUser(ctx context.Context, username, password string) (int, error) {
-	m.createUserUserName = username
-	m.createUserPassword = password
-	return m.createUser, m.createUserErr
-}
-func (m *mockStore) GetUserByUsername(ctx context.Context, username string) (models.User, error) {
-	m.getUsernameArg = username
-	return m.getUser, m.getUserErr
-}
-
 func TestSaveData(t *testing.T) {
 	tests := []struct {
 		name           string
@@ -116,7 +64,8 @@ func TestSaveData(t *testing.T) {
 				saveErr: tt.mockErr,
 				saveID:  tt.mockID,
 			}
-			svc := NewService(ms)
+			mq := &mockQueue{}
+			svc := NewService(ms, mq)
 			result, err := svc.SaveData(context.Background(), tt.input)
 
 			if (err != nil) != tt.wantErr {
@@ -180,7 +129,8 @@ func TestGetData(t *testing.T) {
 				getHuman: tt.mockHuman,
 				getErr:   tt.mockErr,
 			}
-			svc := NewService(ms)
+			mq := &mockQueue{}
+			svc := NewService(ms, mq)
 
 			result, err := svc.GetData(context.Background(), tt.inputID)
 			if (err != nil) != tt.wantErr {
@@ -247,7 +197,8 @@ func TestAuthenticateUser(t *testing.T) {
 				getUser:    tt.mockUser,
 				getUserErr: tt.mockErr,
 			}
-			svc := NewService(ms)
+			mq := &mockQueue{}
+			svc := NewService(ms, mq)
 
 			result, err := svc.AuthenticateUser(context.Background(), tt.username, tt.password)
 			if (err != nil) != tt.wantErr {
@@ -321,7 +272,8 @@ func TestGetAll(t *testing.T) {
 				getAllHumans: tt.mockHumans,
 				getAllErr:    tt.mockErr,
 			}
-			svc := NewService(ms)
+			mq := &mockQueue{}
+			svc := NewService(ms, mq)
 			result, err := svc.GetAll(context.Background())
 			if (err != nil) != tt.wantErr {
 				t.Errorf("store.GetAll() err = %v, wantErr = %v", err, tt.wantErr)
@@ -332,25 +284,4 @@ func TestGetAll(t *testing.T) {
 			}
 		})
 	}
-}
-func TestRegisterUser(t *testing.T) {
-	correctPassword := "correctPassWord"
-	hash, err := bcrypt.GenerateFromPassword([]byte(correctPassword), bcrypt.MinCost)
-	if err != nil {
-		t.Fatalf("не удалось получит хеш %v", err)
-	}
-	tests := []struct {
-		name           string
-		mockCreateUser int
-		username       string
-		password       string
-		mockErr        error
-		wantErr        bool
-		wantCreateUser int
-	}{{
-		name:           "Успешное получение списка",
-		mockCreateUser: 1,
-		username:       "admin",
-		password:       correctPassword,
-	}, {}, {}}
 }

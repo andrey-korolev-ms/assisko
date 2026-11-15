@@ -13,10 +13,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type Queue interface {
-	Enqueue(task Task) error
-}
-
 type Service struct {
 	store store.Storage
 	queue Queue
