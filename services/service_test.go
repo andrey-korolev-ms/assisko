@@ -22,7 +22,7 @@ func TestSaveData(t *testing.T) {
 		wantResult     models.Right
 	}{{
 		name:           "saved success",
-		input:          models.Human{Sex: "male+2", Age: 54},
+		input:          models.Human{Sex: "male", Age: 54},
 		wantStoreHuman: models.Human{Sex: "Мой пол_male", Age: 55},
 		mockErr:        nil,
 		mockID:         1,
