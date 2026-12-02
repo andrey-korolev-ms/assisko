@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"log"
 	"net/http"
 	"time"
 
@@ -52,7 +53,9 @@ func (h *Handler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("ContentType", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"token": tokenString})
+	if err := json.NewEncoder(w).Encode(map[string]string{"token": tokenString}); err != nil {
+		log.Printf("failed to encode json response: %v", err)
+	}
 
 }
 
