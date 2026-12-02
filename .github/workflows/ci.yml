@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [feature/attempt-1]
   pull_request:
 
 jobs:
