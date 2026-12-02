@@ -38,7 +38,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("Не удалось подключиться к базе данных: %v", err)
 	}
-	defer st.Close()
+	defer func() {
+		if err := st.Close(); err != nil {
+			log.Printf("failed to close connction: %v", err)
+		}
+	}()
 
 	// настраиваю redis pool
 	pool := &redis.Pool{
@@ -52,7 +56,11 @@ func main() {
 			return c, nil
 		},
 	}
-	defer pool.Close()
+	defer func() {
+		if err := pool.Close(); err != nil {
+			log.Printf("failed to close connection: %v", err)
+		}
+	}()
 	// scs session Manager с Redis store
 
 	session := scs.New()

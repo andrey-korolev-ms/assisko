@@ -3,6 +3,7 @@ package services
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/gomodule/redigo/redis"
@@ -29,7 +30,12 @@ func NewTaskQueue(pool *redis.Pool) *TaskQueue {
 func (q *TaskQueue) Enqueue(task Task) error {
 
 	conn := q.pool.Get()
-	defer conn.Close()
+	defer func() {
+		if err := conn.Close(); err != nil {
+			log.Printf("failed to close connection: %v", err)
+		}
+
+	}()
 
 	data, err := json.Marshal(task)
 	if err != nil {
@@ -45,7 +51,11 @@ func (q *TaskQueue) Enqueue(task Task) error {
 // удаляем задачу из Redis
 func (q *TaskQueue) Dequeue(timeout time.Duration) (*Task, error) {
 	conn := q.pool.Get()
-	defer conn.Close()
+	defer func() {
+		if err := conn.Close(); err != nil {
+			log.Printf("failed to close connection: %v", err)
+		}
+	}()
 
 	reply, err := redis.Values(conn.Do("BRPOP", "tasks:default", int(timeout.Seconds())))
 	if err == redis.ErrNil {
