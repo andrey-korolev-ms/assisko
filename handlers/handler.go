@@ -4,6 +4,7 @@ import (
 	"assisko/services"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 
 	"github.com/alexedwards/scs/v2"
@@ -41,10 +42,12 @@ func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	if err := json.NewEncoder(w).Encode(map[string]interface{}{
 		"user_id": userID,
 		"message": "Пользователь создан, письмо отправляется",
-	})
+	}); err != nil {
+		log.Printf("failed to encode json response: %v", err)
+	}
 }
 
 func (h *Handler) ProtectedDataHandler(w http.ResponseWriter, r *http.Request) {
@@ -54,13 +57,17 @@ func (h *Handler) ProtectedDataHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	fmt.Fprintf(w, "Защищенные данные для пользователя ID: %d\n", userID)
+	if _, err := fmt.Fprintf(w, "Защищенные данные для пользователя ID: %d\n", userID); err != nil {
+		log.Printf("failed to write response %v", err)
+	}
 }
 
 func (h *Handler) SessionDemoHandler(w http.ResponseWriter, r *http.Request) {
 	h.session.Put(r.Context(), "demoKey", "Hello from Redis!")
 	val := h.session.GetString(r.Context(), "demoKey")
-	w.Write([]byte(val))
+	if _, err := w.Write([]byte(val)); err != nil {
+		log.Printf("failed to write response: %v", err)
+	}
 }
 
 func (h *Handler) Router() http.Handler {
